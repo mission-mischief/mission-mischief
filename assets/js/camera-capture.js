@@ -29,19 +29,16 @@ class MugshotCamera {
         
         this.video.style.cssText = `
           position: absolute;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          width: 80%;
-          max-width: 400px;
-          height: 60%;
+          inset: 0;
+          width: 100%;
+          height: 100%;
           object-fit: cover;
-          border-radius: 8px;
+          border-radius: 6px;
           filter: grayscale(100%) contrast(1.2);
           z-index: 1999;
         `;
         
-        const cameraView = document.querySelector('.mugshot-camera-view');
+        const cameraView = document.querySelector('.mugshot-frame');
         cameraView.appendChild(this.video);
       }
       
@@ -118,19 +115,16 @@ class MugshotCamera {
     previewImg.id = 'mugshotPreview';
     previewImg.src = this.canvas.toDataURL('image/jpeg', 0.9);
     previewImg.style.cssText = `
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 80%;
-      max-width: 400px;
-      height: 60%;
-      object-fit: cover;
-      border-radius: 8px;
-      z-index: 1999;
-    `;
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          border-radius: 6px;
+          z-index: 1999;
+        `;
     
-    const cameraView = document.querySelector('.mugshot-camera-view');
+    const cameraView = document.querySelector('.mugshot-frame');
     cameraView.appendChild(previewImg);
     
     const controls = document.querySelector('.mugshot-controls');

@@ -288,28 +288,27 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
     }
 
     .mugshot-frame {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      position: relative;
       width: 80%;
       max-width: 400px;
-      height: 58%;
+      height: 52vh;
       border: 3px solid #04aa6d;
       border-radius: 8px;
       background: rgba(0,0,0,0.3);
       pointer-events: none;
+      flex-shrink: 0;
     }
 
     .height-lines {
       position: absolute;
-      right: 20px;
-      top: 20%;
-      bottom: 20%;
-      width: 28px;
+      right: 12px;
+      top: 10%;
+      bottom: 10%;
+      width: 24px;
       background: repeating-linear-gradient(
         0deg,
         transparent,
@@ -322,9 +321,9 @@
 
     .height-numbers {
       position: absolute;
-      right: 54px;
-      top: 20%;
-      bottom: 20%;
+      right: 40px;
+      top: 10%;
+      bottom: 10%;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -335,10 +334,7 @@
     }
 
     .booking-board {
-      position: absolute;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
+      margin-top: 16px;
       background: #000;
       border: 2px solid #04aa6d;
       border-radius: 8px;
@@ -348,8 +344,9 @@
       font-weight: bold;
       text-align: center;
       box-shadow: 0 0 20px rgba(4,170,109,0.4);
-      min-width: 260px;
-      z-index: 2001;
+      width: 80%;
+      max-width: 400px;
+      flex-shrink: 0;
     }
 
     .booking-board .bh { font-size: 11px; color: #fff; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
@@ -575,6 +572,9 @@
       const btn = document.getElementById('btnContinue');
       btn.disabled = false;
       btn.textContent = '🍺 Let\'s Go. I\'m Ready.';
+      // Close the overlay and scroll button into view
+      closeMugshotOverlay();
+      setTimeout(() => btn.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
     }
 
     // Flash effect called by camera-capture.js
