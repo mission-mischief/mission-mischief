@@ -233,10 +233,12 @@ Reference: C:\Users\uthin\Desktop\mission-mischief (original game -- kept for de
 8. BMC URL -- optional, set here. Powers the "Buy them a beer" button on map pins.
 
 ### Radius -- always visible in UI
-- Radius selector is a persistent control on the mission screen -- not buried in settings
+- Radius selector is a persistent control on the mission screen — not buried in settings
 - One tap to change, takes effect on the next mission deal
 - Displayed as a pill/badge near the GIVE ME A MISSION button: "10 mi"
-- 0 miles = home missions only
+- Tapping the pill opens the same 5-option picker from onboarding: Home / 10 / 25 / 50 / 100 mi
+- Selection saves immediately to `Storage.setRadius()` — persists across sessions
+- 0 miles = home missions only (home warning re-checks if not already acknowledged)
 
 ### 0 Mile Radius -- Home Warning
 When player selects 0 miles, a warning box fires before any mission is dealt:
