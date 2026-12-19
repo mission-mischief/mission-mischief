@@ -160,30 +160,54 @@ const Storage = {
     this.updateUser({ pwaInstalled: true });
   },
 
-  // ── Data Cache (24hr TTL) ────────────────────────────────────────────────────
-  // Stores fetched JSON from GitHub Pages endpoints
-  // key = endpoint name e.g. 'libraries', 'content'
-  getCached(key) {
-    const raw = localStorage.getItem(`${this.KEYS.CACHE}_${key}`);
-    if (!raw) return null;
-    const { data, fetchedAt } = JSON.parse(raw);
-    const age = Date.now() - new Date(fetchedAt).getTime();
-    if (age > 24 * 60 * 60 * 1000) return null; // expired
-    return data;
+  // ── Cache TTLs ───────────────────────────────────────────────────────────────
+  TTL: {
+    CONTENT:   7 * 24 * 60 * 60 * 1000,  // 7 days  — mission-content, music, laws
+    LOCATIONS: 24 * 60 * 60 * 1000,      // 24 hrs  — all POI/civic/brand endpoints
+    EVENTS:    6  * 60 * 60 * 1000,      // 6 hrs   — city-events (dated records)
   },
 
-  setCache(key, data) {
+  // ── Data Cache ───────────────────────────────────────────────────────────────
+  // key = endpoint name e.g. 'libraries', 'content'
+  // ttl = ms, defaults to LOCATIONS TTL
+  getCached(key, ttl = null) {
+    const raw = localStorage.getItem(`${this.KEYS.CACHE}_${key}`);
+    if (!raw) return null;
+    const entry = JSON.parse(raw);
+    const age = Date.now() - new Date(entry.fetchedAt).getTime();
+    const limit = ttl ?? this.TTL.LOCATIONS;
+    if (age > limit) return null;
+    return entry.data;
+  },
+
+  setCache(key, data, meta = {}) {
     localStorage.setItem(`${this.KEYS.CACHE}_${key}`, JSON.stringify({
       data,
       fetchedAt: new Date().toISOString(),
+      ...meta,
     }));
+  },
+
+  // Location cache — also validates that lat/lng/radius still match.
+  // If player moves or changes radius, old cache is treated as a miss.
+  getCachedLocations(key, lat, lng, radius) {
+    const raw = localStorage.getItem(`${this.KEYS.CACHE}_${key}`);
+    if (!raw) return null;
+    const entry = JSON.parse(raw);
+    const age = Date.now() - new Date(entry.fetchedAt).getTime();
+    if (age > this.TTL.LOCATIONS) return null;
+    if (entry.lat !== lat || entry.lng !== lng || entry.radius !== radius) return null;
+    return entry.data;
+  },
+
+  setLocationCache(key, data, lat, lng, radius) {
+    this.setCache(key, data, { lat, lng, radius });
   },
 
   clearCache(key) {
     if (key) {
       localStorage.removeItem(`${this.KEYS.CACHE}_${key}`);
     } else {
-      // Clear all cache entries
       Object.keys(localStorage)
         .filter(k => k.startsWith(this.KEYS.CACHE))
         .forEach(k => localStorage.removeItem(k));

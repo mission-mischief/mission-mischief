@@ -176,6 +176,7 @@
   </button>
 
   <script src="../../assets/js/storage.js"></script>
+  <script src="../../assets/js/data-sources.js"></script>
   <script>
     // ── Guard ─────────────────────────────────────────────────────────────────
     // If they've already been through loading, skip straight to FAFO or mission
@@ -226,34 +227,17 @@
       { text: '"There is plenty of trash in the world to pickup."', attr: '— Mission Mischief' },
     ];
 
-    // ── Data sources to prefetch ──────────────────────────────────────────────
-    const DATA_SOURCES = [
-      { key: 'content',       url: 'https://mission-mischief.github.io/mission-content/data/content.json',      label: 'Loading content...' },
-      { key: 'libraries',     url: 'https://mission-mischief.github.io/libraries/data/libraries.json',          label: 'Finding libraries...' },
-      { key: 'museums',       url: 'https://mission-mischief.github.io/museums/data/museums.json',              label: 'Finding museums...' },
-      { key: 'shelters',      url: 'https://mission-mischief.github.io/shelters/data/shelters.json',            label: 'Finding shelters...' },
-      { key: 'goodwill',      url: 'https://mission-mischief.github.io/goodwill/data/goodwill.json',            label: 'Finding Goodwills...' },
-      { key: 'care',          url: 'https://mission-mischief.github.io/care/data/seniors.json',                 label: 'Finding care centers...' },
-      { key: 'coffee',        url: 'https://mission-mischief.github.io/coffee/data/coffee.json',                label: 'Finding coffee shops...' },
-      { key: 'food',          url: 'https://mission-mischief.github.io/food/data/food.json',                    label: 'Finding food spots...' },
-      { key: 'retail',        url: 'https://mission-mischief.github.io/retail/data/retail.json',                label: 'Finding stores...' },
-      { key: 'health',        url: 'https://mission-mischief.github.io/health/data/health.json',                label: 'Finding health spots...' },
-      { key: 'pet',           url: 'https://mission-mischief.github.io/pet/data/pet.json',                      label: 'Finding pet stores...' },
-      { key: 'entertainment', url: 'https://mission-mischief.github.io/entertainment/data/entertainment.json',  label: 'Finding entertainment...' },
-      { key: 'brands',        url: 'https://mission-mischief.github.io/brands/data/brands.json',                label: 'Finding brands...' },
-      { key: 'events',        url: 'https://mission-mischief.github.io/city-events/data/events.json',           label: 'Finding local events...' },
-    ];
-
-    // ── Haversine ─────────────────────────────────────────────────────────────
-    function haversine(lat1, lng1, lat2, lng2) {
-      const R = 3958.8; // miles
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLng = (lng2 - lng1) * Math.PI / 180;
-      const a = Math.sin(dLat/2)**2 +
-                Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
-                Math.sin(dLng/2)**2;
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    }
+    // ── Labels for progress display ───────────────────────────────────────────
+    const SOURCE_LABELS = {
+      content: 'Loading content...', music: 'Loading music...',
+      libraries: 'Finding libraries...', museums: 'Finding museums...',
+      shelters: 'Finding shelters...', goodwill: 'Finding Goodwills...',
+      care: 'Finding care centers...', coffee: 'Finding coffee shops...',
+      food: 'Finding food spots...', retail: 'Finding stores...',
+      health: 'Finding health spots...', pet: 'Finding pet stores...',
+      entertainment: 'Finding entertainment...', brands: 'Finding brands...',
+      events: 'Finding local events...',
+    };
 
     // ── State ─────────────────────────────────────────────────────────────────
     let cacheReady    = false;
@@ -356,48 +340,15 @@
     // ── Prefetch ──────────────────────────────────────────────────────────────
     async function startPrefetch() {
       const user   = Storage.getUser();
-      const lat    = user.lat;
-      const lng    = user.lng;
-      const radius = 25; // always cache 25mi on first load
-
-      const total  = DATA_SOURCES.length;
+      const total  = Object.keys(DataSources.ENDPOINTS).length;
       let   done   = 0;
 
-      const updateProgress = (label) => {
+      await DataSources.fetchAll(user.lat, user.lng, 25, (key) => {
+        done++;
+        const label = done < total ? (SOURCE_LABELS[key] || 'Loading...') : 'Ready.';
         document.getElementById('progressLabel').textContent = label;
         document.getElementById('progressFill').style.width = `${Math.round((done / total) * 100)}%`;
-      };
-
-      // Fetch all sources concurrently in batches of 3
-      const chunks = [];
-      for (let i = 0; i < DATA_SOURCES.length; i += 3) {
-        chunks.push(DATA_SOURCES.slice(i, i + 3));
-      }
-
-      for (const chunk of chunks) {
-        await Promise.all(chunk.map(async (source) => {
-          updateProgress(source.label);
-          try {
-            const res  = await fetch(source.url);
-            const json = await res.json();
-
-            // Filter to radius if location data
-            let items = json.items || json;
-            if (Array.isArray(items) && lat && lng && source.key !== 'content') {
-              items = items.filter(item => {
-                if (!item.lat || !item.lng) return false;
-                return haversine(lat, lng, item.lat, item.lng) <= radius;
-              });
-            }
-
-            Storage.setCache(source.key, items);
-          } catch {
-            // Fail silently — mission engine handles missing cache gracefully
-          }
-          done++;
-          updateProgress(done < total ? DATA_SOURCES[done]?.label || 'Almost there...' : 'Ready.');
-        }));
-      }
+      });
 
       cacheReady = true;
       checkReady();
