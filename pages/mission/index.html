@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+  <title>Mission Mischief</title>
+  <link rel="icon" href="../../assets/images/ui/favicon.png">
+  <link rel="manifest" href="../../manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: #000;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      min-height: 100vh;
+    }
+
+    body {
+      padding: env(safe-area-inset-top, 20px) 0 env(safe-area-inset-bottom, 40px);
+    }
+
+    .page {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px 20px 100px;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .points-badge {
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #04aa6d;
+    }
+
+    .radius-pill {
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #aaa;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .radius-pill:hover { border-color: #04aa6d; color: #04aa6d; }
+
+    /* ── Radius picker ── */
+    .radius-picker {
+      display: none;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .radius-picker.open { display: block; }
+
+    .radius-picker-title {
+      font-size: 0.75rem;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .radius-options {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .radius-option {
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #aaa;
+      cursor: pointer;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .radius-option:hover,
+    .radius-option.active { background: #04aa6d; border-color: #04aa6d; color: #000; }
+
+    /* ── Idle state ── */
+    .idle-state {
+      text-align: center;
+      padding: 40px 0;
+    }
+
+    .mayhem-img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      margin-bottom: 20px;
+    }
+
+    .idle-title {
+      font-size: clamp(1.4rem, 5vw, 1.8rem);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .idle-sub {
+      font-size: 0.88rem;
+      color: #555;
+      margin-bottom: 32px;
+    }
+
+    /* ── Card ── */
+    .mission-card {
+      display: none;
+      background: #0a0a0a;
+      border: 1px solid #222;
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      animation: slideUp 0.3s ease;
+    }
+
+    .mission-card.visible { display: block; }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-type-bar {
+      padding: 8px 16px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    .card-type-bar.prank       { background: #1a0a00; color: #ff6b00; }
+    .card-type-bar.goodwill    { background: #001a0a; color: #04aa6d; }
+    .card-type-bar.special     { background: #0a001a; color: #9b59b6; }
+    .card-type-bar.quote       { background: #001a1a; color: #00bcd4; }
+    .card-type-bar.tvquote     { background: #001a1a; color: #00bcd4; }
+    .card-type-bar.home        { background: #1a1a00; color: #f1c40f; }
+    .card-type-bar.tiktok      { background: #1a001a; color: #e91e8c; }
+
+    .card-body { padding: 20px; }
+
+    .card-title {
+      font-size: 1.2rem;
+      font-weight: 900;
+      line-height: 1.3;
+      margin-bottom: 16px;
+    }
+
+    /* Location reveal */
+    .location-block {
+      background: #111;
+      border: 1px solid #1a1a1a;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .location-label {
+      font-size: 0.7rem;
+      color: #444;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .location-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .location-address {
+      font-size: 0.8rem;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .location-distance {
+      display: inline-block;
+      background: rgba(4,170,109,0.1);
+      border: 1px solid rgba(4,170,109,0.3);
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #04aa6d;
+    }
+
+    /* Mission hidden state */
+    .mission-hidden {
+      background: #111;
+      border: 1px solid #1a1a1a;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .mission-hidden-icon { font-size: 2rem; margin-bottom: 8px; }
+
+    .mission-hidden-text {
+      font-size: 0.85rem;
+      color: #444;
+      font-style: italic;
+    }
+
+    /* Mission revealed state */
+    .mission-revealed {
+      display: none;
+      background: #111;
+      border: 1px solid #04aa6d;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .mission-revealed.visible { display: block; }
+
+    .mission-content-quote {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+
+    .mission-content-source {
+      font-size: 0.78rem;
+      color: #555;
+      margin-bottom: 12px;
+    }
+
+    .mission-directions {
+      font-size: 0.88rem;
+      color: #aaa;
+      line-height: 1.6;
+    }
+
+    /* Points badge on card */
+    .card-points {
+      display: inline-block;
+      background: rgba(4,170,109,0.1);
+      border: 1px solid rgba(4,170,109,0.3);
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #04aa6d;
+      margin-bottom: 16px;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      width: 100%;
+      padding: 17px 24px;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      -webkit-tap-highlight-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary { background: #04aa6d; color: #000; }
+    .btn-primary:hover { background: #05c47e; }
+
+    .btn-danger { background: #1a0000; color: #ff4444; border: 1px solid #ff4444; }
+    .btn-danger:hover { background: #2a0000; }
+
+    .btn-ghost { background: transparent; color: #444; border: 1px solid #222; }
+    .btn-ghost:hover { border-color: #444; color: #666; }
+
+    /* ── No data warning ── */
+    .no-data-card {
+      display: none;
+      background: #1a0a00;
+      border: 1px solid #ff6b00;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .no-data-card.visible { display: block; }
+    .no-data-card p { font-size: 0.88rem; color: #ff6b00; line-height: 1.6; }
+
+    /* ── Animations ── */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page">
+
+    <div class="header">
+      <div class="header-left">
+        <div class="points-badge">⚡ <span id="pointsDisplay">0</span> pts</div>
+      </div>
+      <div class="radius-pill" id="radiusPill" onclick="toggleRadiusPicker()">
+        📍 <span id="radiusLabel">10 mi</span>
+      </div>
+    </div>
+
+    <!-- Radius picker -->
+    <div class="radius-picker" id="radiusPicker">
+      <div class="radius-picker-title">Mission Radius</div>
+      <div class="radius-options">
+        <button class="radius-option" data-miles="0"   onclick="setRadius(0)">🏠 Home</button>
+        <button class="radius-option" data-miles="10"  onclick="setRadius(10)">10 mi</button>
+        <button class="radius-option" data-miles="25"  onclick="setRadius(25)">25 mi</button>
+        <button class="radius-option" data-miles="50"  onclick="setRadius(50)">50 mi</button>
+        <button class="radius-option" data-miles="100" onclick="setRadius(100)">100 mi</button>
+      </div>
+    </div>
+
+    <!-- No data warning -->
+    <div class="no-data-card" id="noDataCard">
+      <p>📡 Location data isn't loaded yet. Go back to the loading screen to fetch your city's data first.</p>
+    </div>
+
+    <!-- Idle state -->
+    <div class="idle-state" id="idleState">
+      <img src="../../assets/images/mascot/mayhem-excited.png" alt="Mayhem" class="mayhem-img" id="mayhemImg">
+      <div class="idle-title">Ready for Chaos?</div>
+      <div class="idle-sub" id="idleSub">Missions waiting in your area.</div>
+      <button class="btn btn-primary" onclick="dealCard()">🎲 Give Me a Mission</button>
+    </div>
+
+    <!-- Mission card -->
+    <div class="mission-card" id="missionCard">
+      <div class="card-type-bar" id="cardTypeBar">Mission</div>
+      <div class="card-body">
+        <div class="card-title" id="cardTitle"></div>
+        <div class="card-points" id="cardPoints"></div>
+
+        <!-- Location block (shown on deal) -->
+        <div class="location-block" id="locationBlock" style="display:none;">
+          <div class="location-label">📍 Your Location</div>
+          <div class="location-name" id="locationName"></div>
+          <div class="location-address" id="locationAddress"></div>
+          <span class="location-distance" id="locationDistance"></span>
+        </div>
+
+        <!-- Mission hidden until accepted -->
+        <div class="mission-hidden" id="missionHidden">
+          <div class="mission-hidden-icon">🔒</div>
+          <div class="mission-hidden-text">Accept the location to reveal your mission.</div>
+        </div>
+
+        <!-- Mission revealed after accept -->
+        <div class="mission-revealed" id="missionRevealed">
+          <div class="mission-content-quote" id="missionContentQuote" style="display:none;"></div>
+          <div class="mission-content-source" id="missionContentSource" style="display:none;"></div>
+          <div class="mission-directions" id="missionDirections"></div>
+        </div>
+
+        <!-- Step 1 buttons: accept/decline location -->
+        <div id="step1Buttons">
+          <button class="btn btn-primary" onclick="acceptLocation()">✅ Accept Location</button>
+          <button class="btn btn-danger"  onclick="declineLocation()">❌ Decline Location</button>
+        </div>
+
+        <!-- Step 2 buttons: after mission revealed -->
+        <div id="step2Buttons" style="display:none;">
+          <button class="btn btn-primary" onclick="acceptMission()">🚀 I'm On My Way</button>
+          <button class="btn btn-ghost"   onclick="dealCard()">🎲 New Mission</button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script src="../../assets/js/storage.js"></script>
+  <script src="../../assets/js/data-sources.js"></script>
+  <script src="../../assets/js/missions-database.js"></script>
+  <script src="../../assets/js/mission-engine.js"></script>
+  <script>
+
+    let currentCard = null;
+
+    // ── Boot ──────────────────────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!Storage.isFAFOCompleted()) {
+        window.location.replace('../../core-game-files/funny-tos.html');
+        return;
+      }
+      renderHeader();
+      checkDataReady();
+    });
+
+    function renderHeader() {
+      const user = Storage.getUser();
+      document.getElementById('pointsDisplay').textContent = user.points || 0;
+      const radius = user.radius ?? 10;
+      document.getElementById('radiusLabel').textContent = radius === 0 ? 'Home' : `${radius} mi`;
+      document.getElementById('idleSub').textContent =
+        radius === 0 ? 'Home missions only.' : `Missions within ${radius} miles.`;
+      // Mark active radius option
+      document.querySelectorAll('.radius-option').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.miles) === radius);
+      });
+    }
+
+    function checkDataReady() {
+      const pool = DataSources.getPool();
+      const hasAny = Object.values(pool).some(arr => arr.length > 0);
+      if (!hasAny) {
+        document.getElementById('noDataCard').classList.add('visible');
+        document.getElementById('idleState').style.display = 'none';
+      }
+    }
+
+    // ── Radius picker ─────────────────────────────────────────────────────────
+    function toggleRadiusPicker() {
+      document.getElementById('radiusPicker').classList.toggle('open');
+    }
+
+    function setRadius(miles) {
+      Storage.setRadius(miles);
+      document.getElementById('radiusPicker').classList.remove('open');
+      renderHeader();
+      // If home radius, check warning
+      if (miles === 0 && !Storage.isHomeWarningAcknowledged()) {
+        showHomeWarning();
+        return;
+      }
+    }
+
+    function showHomeWarning() {
+      // Simple inline warning for now — full modal in next pass
+      if (confirm('⚠️ At 0 miles, every pin drops at your home address on the Chaos Map. Your neighbors will know.\n\nContinue?')) {
+        Storage.acknowledgeHomeWarning();
+      } else {
+        Storage.setRadius(10);
+        renderHeader();
+      }
+    }
+
+    // ── Deal card ─────────────────────────────────────────────────────────────
+    function dealCard() {
+      currentCard = MissionEngine.dealCard();
+
+      if (currentCard.error) {
+        handleDealError(currentCard.error);
+        return;
+      }
+
+      renderCard(currentCard);
+    }
+
+    function handleDealError(error) {
+      const sub = document.getElementById('idleSub');
+      if (error === 'no_locations') {
+        sub.textContent = '📡 No locations loaded for your radius. Try a larger radius.';
+      } else if (error === 'no_missions') {
+        sub.textContent = '🏆 You\'ve done everything. Seriously. Legend.';
+      }
+      document.getElementById('mayhemImg').src = '../../assets/images/mascot/mayhem-worried.png';
+    }
+
+    function renderCard(card) {
+      // Type bar
+      const typeBar = document.getElementById('cardTypeBar');
+      typeBar.className = `card-type-bar ${card.type}`;
+      typeBar.textContent = typeLabel(card.type);
+
+      // Title + points
+      document.getElementById('cardTitle').textContent = card.title;
+      document.getElementById('cardPoints').textContent = `+${card.points} pts`;
+
+      // Location
+      if (card.location) {
+        document.getElementById('locationName').textContent = card.location.name;
+        document.getElementById('locationAddress').textContent =
+          [card.location.address, card.location.city, card.location.state].filter(Boolean).join(', ');
+        document.getElementById('locationDistance').textContent =
+          card.location.distance ? `${card.location.distance} mi away` : 'Nearby';
+        document.getElementById('locationBlock').style.display = 'block';
+      } else {
+        document.getElementById('locationBlock').style.display = 'none';
+      }
+
+      // Reset to step 1
+      document.getElementById('missionHidden').style.display = 'block';
+      document.getElementById('missionRevealed').classList.remove('visible');
+      document.getElementById('step1Buttons').style.display = 'block';
+      document.getElementById('step2Buttons').style.display = 'none';
+
+      // Show card, hide idle
+      document.getElementById('idleState').style.display = 'none';
+      document.getElementById('missionCard').classList.add('visible');
+      document.getElementById('missionCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function typeLabel(type) {
+      const labels = {
+        prank: '😈 Prank Mission', goodwill: '💚 Goodwill Mission',
+        special: '⭐ Special Mission', quote: '🎬 Movie Quote Mission',
+        tvquote: '📺 TV Quote Mission', home: '🏠 Home Mission',
+        tiktok: '📱 TikTok Challenge', skip: '🗑️ Skip Mission',
+      };
+      return labels[type] || 'Mission';
+    }
+
+    // ── Accept location → reveal mission ──────────────────────────────────────
+    function acceptLocation() {
+      if (!currentCard) return;
+
+      // Reveal content item if present
+      if (currentCard.contentItem) {
+        const quoteEl = document.getElementById('missionContentQuote');
+        const sourceEl = document.getElementById('missionContentSource');
+        quoteEl.textContent = `"${currentCard.contentItem.content}"`;
+        quoteEl.style.display = 'block';
+        if (currentCard.contentItem.character || currentCard.contentItem.source) {
+          sourceEl.textContent = [
+            currentCard.contentItem.character,
+            currentCard.contentItem.source,
+          ].filter(Boolean).join(' — ');
+          sourceEl.style.display = 'block';
+        }
+      }
+
+      document.getElementById('missionDirections').textContent = currentCard.directions;
+      document.getElementById('missionHidden').style.display = 'none';
+      document.getElementById('missionRevealed').classList.add('visible');
+      document.getElementById('step1Buttons').style.display = 'none';
+      document.getElementById('step2Buttons').style.display = 'block';
+    }
+
+    // ── Decline location → skip options ───────────────────────────────────────
+    function declineLocation() {
+      // Phase 4B — bail/skip screen. Placeholder for now.
+      if (confirm('Declining costs -3 pts and sends you to the skip screen. Continue?')) {
+        Storage.deductPoints(3);
+        renderHeader();
+        // TODO: window.location.href = '../../pages/skip/';
+        dealCard(); // deal a new card for now
+      }
+    }
+
+    // ── Accept mission → go ───────────────────────────────────────────────────
+    function acceptMission() {
+      if (!currentCard) return;
+      // Store active mission in session so proof page can read it
+      sessionStorage.setItem('mm_active_mission', JSON.stringify(currentCard));
+      // TODO: Phase 3 full flow — GPS check, camera, timer
+      // For now: mark complete and award points
+      Storage.completeMission(currentCard.missionId, currentCard.points);
+      renderHeader();
+      alert(`Mission accepted! Go do it.\n\nHashtag: ${currentCard.hashtag}`);
+      // Reset to idle
+      currentCard = null;
+      document.getElementById('missionCard').classList.remove('visible');
+      document.getElementById('idleState').style.display = 'block';
+      document.getElementById('mayhemImg').src = '../../assets/images/mascot/mayhem-excited.png';
+    }
+
+  </script>
+
+</body>
+</html>
