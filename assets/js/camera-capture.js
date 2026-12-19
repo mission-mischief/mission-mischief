@@ -135,9 +135,7 @@ class MugshotCamera {
       <button class="mugshot-btn" onclick="downloadMugshot()">
         💾 DOWNLOAD
       </button>
-      <button class="mugshot-btn" id="continueBtn" onclick="completeFAFOAndContinue()" disabled style="opacity: 0.5; cursor: not-allowed;">
-        ✅ DOWNLOAD FIRST
-      </button>
+
     `;
   }
 
@@ -287,15 +285,15 @@ window.downloadMugshot = function() {
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            
             alert('📱 Mugshot downloaded! Check your Downloads folder.');
             console.log('💾 Mobile download fallback used');
           }
+          setTimeout(() => {
+            if (typeof enableContinueButton === 'function') enableContinueButton();
+          }, 500);
         } else {
           downloadFallback(blob);
         }
-        
-        if (typeof enableContinueButton === 'function') enableContinueButton();
         
       } catch (error) {
         console.log('⚠️ Save failed, using download fallback:', error);
@@ -317,7 +315,9 @@ function downloadFallback(blob) {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
   console.log('💾 Mugshot downloaded (fallback)');
-  if (typeof enableContinueButton === 'function') enableContinueButton();
+  setTimeout(() => {
+    if (typeof enableContinueButton === 'function') enableContinueButton();
+  }, 500);
 }
 
 window.closeMugshotCamera = function() {
