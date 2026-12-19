@@ -581,6 +581,21 @@ Buy the Dev a Beer appears in 3 places: institutions.html, institution-dashboard
 
 ---
 
+## Unplanned Feature — "Free Shit To Do Right Now"
+
+A page that uses the player's location + radius + current time to surface what's open near them right now.
+All the data already exists — libraries, museums, shelters, coffee, food, entertainment, events.
+Filter by open now (using hours data where available), sort by distance, show as a simple list.
+No mission required. Just genuinely useful. Could be a tab on the map page or its own page.
+Good for retention — player opens the app even when they don't want to do a mission.
+
+**Page:** `pages/nearby/index.html`
+**Data:** libraries, museums, shelters, goodwill, care, coffee, food, retail, entertainment, events
+**Logic:** haversine distance filter → open now filter → sort by distance → render list
+**Trigger:** bottom nav icon, or a card on the mission screen between deals
+
+---
+
 ## Build Order
 
 | Phase | What | Dependency | Status |
