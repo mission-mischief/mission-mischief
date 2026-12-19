@@ -297,6 +297,13 @@ const MISSIONS = [
     location_types: ['care'], home_ok: false, proof_type: 'video', repeatable: false,
     unsafe_locations: [],
   },
+  {
+    id: 'M73', type: 'goodwill_care', points: 10,
+    title: 'Do Something for Someone There',
+    directions: 'Show up. Do something for someone. Film it.',
+    location_types: ['care'], home_ok: false, proof_type: 'video', repeatable: true,
+    unsafe_locations: [],
+  },
 
   // ── Brand missions (any brand location) ──────────────────────────────────
   {

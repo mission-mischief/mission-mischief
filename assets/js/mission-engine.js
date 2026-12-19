@@ -5,6 +5,10 @@
 
 const MissionEngine = {
 
+  // ── Care weighting — force a care mission every N cards ──────────────────
+  _cardCount: 0,
+  CARE_EVERY: 5,
+
   // ── Content pool (byType structure from content.json) ─────────────────────
   _content: null,
 
@@ -18,13 +22,24 @@ const MissionEngine = {
   },
 
   // Pull a random item from the content pool by type
-  getContentItem(type) {
+  // For goodwill_care, pass locationType ('care' source type) to filter care_ok/hospital_ok
+  getContentItem(type, locationType = null) {
     const pool = this._getContent();
     if (!pool) return null;
     const bucket = pool[type];
     if (!bucket) return null;
-    const items = bucket.items || bucket;
+    let items = bucket.items || bucket;
     if (!items.length) return null;
+
+    // Filter care missions by location subtype
+    if (type === 'goodwill_care' && locationType) {
+      const isHospital = locationType === 'childrens_hospital';
+      items = items.filter(item =>
+        isHospital ? item.hospital_ok !== false : item.care_ok !== false
+      );
+      if (!items.length) items = bucket.items || bucket; // fallback to all
+    }
+
     return items[Math.floor(Math.random() * items.length)];
   },
 
@@ -77,22 +92,35 @@ const MissionEngine = {
     const radius = user.radius ?? 10;
     const isHome = radius === 0;
 
-    // Filter eligible templates
-    let pool = MISSIONS.filter(m => {
-      if (m.type === 'setup') return false;                        // never random
-      if (!m.repeatable && completed.includes(m.id)) return false; // already done
-      if (isHome && !m.home_ok) return false;                      // home radius
+    this._cardCount++;
+    const forceCare = (this._cardCount % this.CARE_EVERY === 0);
+
+    const eligible = (m) => {
+      if (m.type === 'setup') return false;
+      if (!m.repeatable && completed.includes(m.id)) return false;
+      if (isHome && !m.home_ok) return false;
       return true;
-    });
+    };
+
+    // Every 5th card — try to force a care mission first
+    if (forceCare) {
+      const careMissions = MISSIONS.filter(m => m.location_types.includes('care') && eligible(m));
+      const shuffled = careMissions.sort(() => Math.random() - 0.5);
+      for (const mission of shuffled) {
+        const card = this._buildCard(mission, user);
+        if (card) return card;
+      }
+      // No care locations available — fall through to normal deal
+    }
+
+    let pool = MISSIONS.filter(eligible);
 
     if (!pool.length) {
-      // All non-repeatable missions done — fall back to repeatable only
       pool = MISSIONS.filter(m => m.type !== 'setup' && m.repeatable);
     }
 
     if (!pool.length) return { error: 'no_missions' };
 
-    // Shuffle and try each template until one can be fulfilled
     pool = pool.slice().sort(() => Math.random() - 0.5);
 
     for (const mission of pool) {
@@ -109,34 +137,35 @@ const MissionEngine = {
     let location = null;
     let contentItem = null;
 
-    // Content-pool missions: pull random item, check unsafe_locations
-    const isContentType = ['quote', 'tvquote', 'home', 'tiktok'].includes(mission.type);
+    // Content-pool missions: pull random item
+    const isContentType = ['quote', 'tvquote', 'home', 'tiktok', 'goodwill_care'].includes(mission.type);
     if (isContentType) {
-      const item = this.getContentItem(mission.type);
-      if (!item) return null;
-      contentItem = item;
+      // For goodwill_care we need the location first to know care vs hospital
+      // handled below after location is picked
+      if (mission.type !== 'goodwill_care') {
+        const item = this.getContentItem(mission.type);
+        if (!item) return null;
+        contentItem = item;
+      }
     }
 
-    // Location-based missions: pick a nearby location
+    // For goodwill_care: pick location first, then filter content by care_ok/hospital_ok
     if (mission.location_types.length) {
       let locations = this._getLocations(mission.location_types);
-
-      // Block unsafe locations if content item has restrictions
-      if (contentItem?.unsafe_locations?.length) {
-        locations = locations.filter(loc =>
-          !contentItem.unsafe_locations.includes(loc.type) &&
-          !contentItem.unsafe_locations.includes(loc._sourceType)
-        );
-      }
-
       if (!locations.length) return null;
 
-      // Pick closest from a random sample of 20 (avoids always picking same spot)
       const sample = locations.sort(() => Math.random() - 0.5).slice(0, 20);
       location = sample.reduce((best, loc) => {
         const d = this._miles(lat, lng, parseFloat(loc.lat), parseFloat(loc.lng));
         return (!best || d < best._distance) ? { ...loc, _distance: d } : best;
       }, null);
+
+      // Now pull goodwill_care content filtered by location subtype
+      if (mission.type === 'goodwill_care') {
+        const item = this.getContentItem('goodwill_care', location._sourceType);
+        if (!item) return null;
+        contentItem = item;
+      }
     }
 
     // Build directions — inject location name if available
