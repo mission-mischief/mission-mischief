@@ -143,8 +143,8 @@ class MugshotCamera {
 
   addBookingOverlay(ctx) {
     const canvas = this.canvas;
-    const boardHeight = Math.max(120, canvas.height * 0.15);
-    const boardY = canvas.height - boardHeight - 20;
+    const boardHeight = Math.max(120, canvas.height * 0.22);
+    const boardY = canvas.height - boardHeight - 10;
     const boardX = 20;
     const boardWidth = canvas.width - 40;
     
@@ -295,30 +295,17 @@ window.downloadMugshot = function() {
           downloadFallback(blob);
         }
         
-        // Enable continue button after successful download
-        enableContinueButton();
+        if (typeof enableContinueButton === 'function') enableContinueButton();
         
       } catch (error) {
         console.log('⚠️ Save failed, using download fallback:', error);
         downloadFallback(blob);
-        enableContinueButton();
       }
     }, 'image/jpeg', 0.9);
   } else {
     alert('📸 No mugshot to save! Take a photo first.');
   }
 };
-
-function enableContinueButton() {
-  const continueBtn = document.getElementById('continueBtn');
-  if (continueBtn) {
-    continueBtn.disabled = false;
-    continueBtn.style.opacity = '1';
-    continueBtn.style.cursor = 'pointer';
-    continueBtn.textContent = '✅ CONTINUE TO GAME';
-    continueBtn.style.background = '#04aa6d';
-  }
-}
 
 function downloadFallback(blob) {
   const url = URL.createObjectURL(blob);
@@ -330,11 +317,9 @@ function downloadFallback(blob) {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
   console.log('💾 Mugshot downloaded (fallback)');
-  enableContinueButton();
+  if (typeof enableContinueButton === 'function') enableContinueButton();
 }
 
 window.closeMugshotCamera = function() {
   mugshotCamera.stopCamera();
-  document.getElementById('mugshotCameraOverlay').style.display = 'none';
-  if (typeof stopLiveClock === 'function') stopLiveClock();
 };
