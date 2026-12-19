@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+  <title>Mission Mischief</title>
+  <link rel="icon" href="../../assets/images/ui/favicon.png">
+  <link rel="manifest" href="../../manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: #000;
+      overflow: hidden;
+      font-family: 'Poppins', sans-serif;
+      color: #fff;
+    }
+
+    /* ── Badge canvas ── */
+    .badge {
+      position: fixed;
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 0 8px rgba(4,170,109,0.4));
+    }
+
+    /* ── Center content ── */
+    .center {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .mayhem {
+      width: 90px;
+      height: 90px;
+      object-fit: contain;
+      margin-bottom: 20px;
+      transition: src 0.3s;
+    }
+
+    .quote {
+      font-size: clamp(1rem, 4vw, 1.3rem);
+      font-weight: 700;
+      color: #04aa6d;
+      min-height: 2.4em;
+      max-width: 300px;
+      line-height: 1.4;
+      animation: fadeQuote 0.4s ease;
+    }
+
+    .quote-attr {
+      font-size: 0.75rem;
+      color: #444;
+      margin-top: 6px;
+      min-height: 1.2em;
+      animation: fadeQuote 0.4s ease;
+    }
+
+    @keyframes fadeQuote {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      position: fixed;
+      bottom: env(safe-area-inset-bottom, 40px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(320px, 80vw);
+      z-index: 20;
+      text-align: center;
+    }
+
+    .progress-label {
+      font-size: 0.72rem;
+      color: #333;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+      min-height: 1em;
+      transition: color 0.3s;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 3px;
+      background: #111;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #04aa6d;
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    /* ── Let's go button ── */
+    .go-btn {
+      position: fixed;
+      bottom: env(safe-area-inset-bottom, 40px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(320px, 80vw);
+      padding: 17px 24px;
+      background: #04aa6d;
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      display: none;
+      z-index: 30;
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .go-btn:active { transform: translateX(-50%) scale(0.97); }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateX(-50%) scale(0.8); }
+      to   { opacity: 1; transform: translateX(-50%) scale(1); }
+    }
+
+    /* ── Badge animations ── */
+    @keyframes badgeFly {
+      0%   { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.4); }
+      15%  { opacity: 1; }
+      75%  { opacity: 1; }
+      100% { opacity: 0; transform: translate(calc(var(--tx) + var(--dx)), calc(var(--ty) + var(--dy))) rotate(calc(var(--rot) + var(--drot))) scale(var(--scale)); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="center">
+    <img src="../../assets/images/mascot/mayhem-excited.png" alt="Mayhem" class="mayhem" id="mayhemImg">
+    <div class="quote" id="quoteText">"Wanna get high?"</div>
+    <div class="quote-attr" id="quoteAttr">— Towelie</div>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label" id="progressLabel">Scoping out your city...</div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <button class="go-btn" id="goBtn" onclick="proceed()">
+    🍺 Let's Go. I'm Ready.
+  </button>
+
+  <script src="../../assets/js/storage.js"></script>
+  <script>
+    // ── Guard ─────────────────────────────────────────────────────────────────
+    // If they've already been through loading, skip straight to FAFO or mission
+    document.addEventListener('DOMContentLoaded', () => {
+      if (Storage.getUser().loadingComplete) {
+        if (Storage.isFAFOCompleted()) {
+          window.location.replace('../../pages/mission/');
+        } else {
+          window.location.replace('../../core-game-files/funny-tos.html');
+        }
+        return;
+      }
+      init();
+    });
+
+    // ── Badge list ────────────────────────────────────────────────────────────
+    const BADGES = [
+      '40oz','apple-pie','beavis','beer-emoji','big-red-shoe',
+      'book-for-dummies','bounty-hunter-badge','captain-planet','catfish',
+      'coffee','dobby','ghost','googly-eyes','green-leaf','hammer',
+      'irritant-label','justin-timberlake','liger','mic','netflix',
+      'nieghborhood-watch-sign','note','oscar-the-grouch','recycle-symbol',
+      'red-hot-chili-pepper','rocky-horror-lips','salvation-army-logo',
+      'slim-shady','tag','teddy-bear','towlie'
+    ];
+
+    const MASCOTS = [
+      'mayhem-excited','mayhem-blank-stare','mayhem-worried',
+      'mayhem-halo','mayhem-drunk','mayhem-vampire','mayhem-cry'
+    ];
+
+    // ── Quotes ────────────────────────────────────────────────────────────────
+    const QUOTES = [
+      { text: '"Wanna get high?"',                    attr: '— Towelie' },
+      { text: '"This is taking longer than expected."', attr: '— Mayhem, probably' },
+      { text: '"You\'re not ready for this."',         attr: '— Also Mayhem' },
+      { text: '"Don\'t be a dick while you wait."',    attr: '— The Rules' },
+      { text: '"Scoping out your city..."',             attr: '— The Algorithm' },
+      { text: '"Finding places to send you."',          attr: '— Mayhem' },
+      { text: '"Your neighbors are watching."',         attr: '— Paranoia' },
+      { text: '"Loading chaos. Please hold."',          attr: '— Tech Support' },
+      { text: '"Almost. Probably."',                    attr: '— Mayhem' },
+      { text: '"Locating your nearest library..."',     attr: '— Just kidding. Maybe.' },
+      { text: '"Mayhem is judging your neighborhood."', attr: '— Mayhem' },
+      { text: '"This seemed like a good idea at the time."', attr: '— Everyone' },
+      { text: '"Caching your city\'s secrets."',        attr: '— The Machine' },
+      { text: '"You signed up for this."',              attr: '— The Fine Print' },
+      { text: '"There is plenty of trash in the world to pickup."', attr: '— Mission Mischief' },
+    ];
+
+    // ── Data sources to prefetch ──────────────────────────────────────────────
+    const DATA_SOURCES = [
+      { key: 'content',       url: 'https://mission-mischief.github.io/mission-content/data/content.json',      label: 'Loading content...' },
+      { key: 'libraries',     url: 'https://mission-mischief.github.io/libraries/data/libraries.json',          label: 'Finding libraries...' },
+      { key: 'museums',       url: 'https://mission-mischief.github.io/museums/data/museums.json',              label: 'Finding museums...' },
+      { key: 'shelters',      url: 'https://mission-mischief.github.io/shelters/data/shelters.json',            label: 'Finding shelters...' },
+      { key: 'goodwill',      url: 'https://mission-mischief.github.io/goodwill/data/goodwill.json',            label: 'Finding Goodwills...' },
+      { key: 'care',          url: 'https://mission-mischief.github.io/care/data/seniors.json',                 label: 'Finding care centers...' },
+      { key: 'coffee',        url: 'https://mission-mischief.github.io/coffee/data/coffee.json',                label: 'Finding coffee shops...' },
+      { key: 'food',          url: 'https://mission-mischief.github.io/food/data/food.json',                    label: 'Finding food spots...' },
+      { key: 'retail',        url: 'https://mission-mischief.github.io/retail/data/retail.json',                label: 'Finding stores...' },
+      { key: 'health',        url: 'https://mission-mischief.github.io/health/data/health.json',                label: 'Finding health spots...' },
+      { key: 'pet',           url: 'https://mission-mischief.github.io/pet/data/pet.json',                      label: 'Finding pet stores...' },
+      { key: 'entertainment', url: 'https://mission-mischief.github.io/entertainment/data/entertainment.json',  label: 'Finding entertainment...' },
+      { key: 'brands',        url: 'https://mission-mischief.github.io/brands/data/brands.json',                label: 'Finding brands...' },
+      { key: 'events',        url: 'https://mission-mischief.github.io/city-events/data/events.json',           label: 'Finding local events...' },
+    ];
+
+    // ── Haversine ─────────────────────────────────────────────────────────────
+    function haversine(lat1, lng1, lat2, lng2) {
+      const R = 3958.8; // miles
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 +
+                Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
+                Math.sin(dLng/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    // ── State ─────────────────────────────────────────────────────────────────
+    let cacheReady    = false;
+    let minTimeDone   = false;
+    let quoteIndex    = 0;
+    let badgeInterval = null;
+    let quoteInterval = null;
+    const MIN_DURATION = 10000; // 10 seconds minimum
+
+    // ── Init ──────────────────────────────────────────────────────────────────
+    function init() {
+      startBadgeShow();
+      startQuoteCycle();
+      startMinTimer();
+      startPrefetch();
+    }
+
+    // ── Badge show ────────────────────────────────────────────────────────────
+    function startBadgeShow() {
+      // Spawn a badge every 600ms
+      badgeInterval = setInterval(spawnBadge, 600);
+      // Also swap Mayhem expression every 3s
+      setInterval(swapMayhem, 3000);
+    }
+
+    function spawnBadge() {
+      const name = BADGES[Math.floor(Math.random() * BADGES.length)];
+      const img  = document.createElement('img');
+      img.className = 'badge';
+      img.src = `../../assets/images/badges/${name}.png`;
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      // Random start position
+      const tx = Math.random() * (vw - 80);
+      const ty = Math.random() * (vh - 80);
+      // Random drift
+      const dx = (Math.random() - 0.5) * 120;
+      const dy = (Math.random() - 0.5) * 120;
+      const rot  = (Math.random() - 0.5) * 60;
+      const drot = (Math.random() - 0.5) * 40;
+      const scale = 0.7 + Math.random() * 0.8;
+      const dur   = 2000 + Math.random() * 2000;
+
+      img.style.setProperty('--tx',    `${tx}px`);
+      img.style.setProperty('--ty',    `${ty}px`);
+      img.style.setProperty('--dx',    `${dx}px`);
+      img.style.setProperty('--dy',    `${dy}px`);
+      img.style.setProperty('--rot',   `${rot}deg`);
+      img.style.setProperty('--drot',  `${drot}deg`);
+      img.style.setProperty('--scale', scale);
+      img.style.animation = `badgeFly ${dur}ms ease-in-out forwards`;
+
+      document.body.appendChild(img);
+      setTimeout(() => img.remove(), dur + 100);
+    }
+
+    function swapMayhem() {
+      const img = document.getElementById('mayhemImg');
+      const m   = MASCOTS[Math.floor(Math.random() * MASCOTS.length)];
+      img.style.opacity = '0';
+      setTimeout(() => {
+        img.src = `../../assets/images/mascot/${m}.png`;
+        img.style.opacity = '1';
+      }, 200);
+    }
+
+    // ── Quote cycle ───────────────────────────────────────────────────────────
+    function startQuoteCycle() {
+      showQuote(0);
+      quoteInterval = setInterval(() => {
+        quoteIndex = (quoteIndex + 1) % QUOTES.length;
+        showQuote(quoteIndex);
+      }, 2500);
+    }
+
+    function showQuote(i) {
+      const q    = QUOTES[i];
+      const text = document.getElementById('quoteText');
+      const attr = document.getElementById('quoteAttr');
+      text.style.animation = 'none';
+      attr.style.animation = 'none';
+      requestAnimationFrame(() => {
+        text.style.animation = '';
+        attr.style.animation = '';
+        text.textContent = q.text;
+        attr.textContent = q.attr;
+      });
+    }
+
+    // ── Min timer ─────────────────────────────────────────────────────────────
+    function startMinTimer() {
+      setTimeout(() => {
+        minTimeDone = true;
+        checkReady();
+      }, MIN_DURATION);
+    }
+
+    // ── Prefetch ──────────────────────────────────────────────────────────────
+    async function startPrefetch() {
+      const user   = Storage.getUser();
+      const lat    = user.lat;
+      const lng    = user.lng;
+      const radius = 25; // always cache 25mi on first load
+
+      const total  = DATA_SOURCES.length;
+      let   done   = 0;
+
+      const updateProgress = (label) => {
+        document.getElementById('progressLabel').textContent = label;
+        document.getElementById('progressFill').style.width = `${Math.round((done / total) * 100)}%`;
+      };
+
+      // Fetch all sources concurrently in batches of 3
+      const chunks = [];
+      for (let i = 0; i < DATA_SOURCES.length; i += 3) {
+        chunks.push(DATA_SOURCES.slice(i, i + 3));
+      }
+
+      for (const chunk of chunks) {
+        await Promise.all(chunk.map(async (source) => {
+          updateProgress(source.label);
+          try {
+            const res  = await fetch(source.url);
+            const json = await res.json();
+
+            // Filter to radius if location data
+            let items = json.items || json;
+            if (Array.isArray(items) && lat && lng && source.key !== 'content') {
+              items = items.filter(item => {
+                if (!item.lat || !item.lng) return false;
+                return haversine(lat, lng, item.lat, item.lng) <= radius;
+              });
+            }
+
+            Storage.setCache(source.key, items);
+          } catch {
+            // Fail silently — mission engine handles missing cache gracefully
+          }
+          done++;
+          updateProgress(done < total ? DATA_SOURCES[done]?.label || 'Almost there...' : 'Ready.');
+        }));
+      }
+
+      cacheReady = true;
+      checkReady();
+    }
+
+    // ── Ready check ───────────────────────────────────────────────────────────
+    function checkReady() {
+      if (!cacheReady || !minTimeDone) return;
+
+      // Stop badge spam, slow it down
+      clearInterval(badgeInterval);
+      badgeInterval = setInterval(spawnBadge, 1800);
+      clearInterval(quoteInterval);
+
+      // Swap to excited Mayhem
+      const img = document.getElementById('mayhemImg');
+      img.style.opacity = '0';
+      setTimeout(() => {
+        img.src = '../../assets/images/mascot/mayhem-excited.png';
+        img.style.opacity = '1';
+      }, 200);
+
+      // Show final quote
+      const text = document.getElementById('quoteText');
+      const attr = document.getElementById('quoteAttr');
+      text.textContent = '"Your city is ready. Are you?"';
+      attr.textContent = '— Mayhem';
+
+      // Hide progress, show button
+      document.getElementById('progressWrap').style.display = 'none';
+      document.getElementById('goBtn').style.display = 'block';
+    }
+
+    // ── Proceed ───────────────────────────────────────────────────────────────
+    function proceed() {
+      // Mark loading as complete — never show this screen again
+      Storage.updateUser({ loadingComplete: true });
+      clearInterval(badgeInterval);
+      window.location.href = '../../core-game-files/funny-tos.html';
+    }
+  </script>
+
+</body>
+</html>
