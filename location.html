@@ -199,21 +199,6 @@
       margin-top: 6px;
     }
 
-    /* ── BMC toggle ── */
-    .bmc-toggle {
-      font-size: 0.8rem;
-      color: #555;
-      cursor: pointer;
-      text-decoration: underline;
-      margin-bottom: 12px;
-      display: block;
-      text-align: center;
-    }
-
-    .bmc-toggle:hover { color: #888; }
-
-    #bmcField { display: none; }
-
     /* ── Spinner ── */
     .spinner {
       display: inline-block;
@@ -322,18 +307,6 @@
         <label for="homeAck">
           I acknowledge this. My neighbors will know how pathetic I am.
         </label>
-      </div>
-    </div>
-
-    <span class="bmc-toggle" id="bmcToggle" onclick="toggleBMC()">
-      + Add your Buy Me a Coffee link (optional)
-    </span>
-
-    <div class="form-block" id="bmcField">
-      <div class="form-label">Buy Me a Coffee URL</div>
-      <input type="url" id="bmcUrl" placeholder="https://buymeacoffee.com/yourname" autocomplete="off">
-      <div class="radius-hint" style="margin-top:6px;">
-        Players can tip you from your map pins. Leave blank to skip.
       </div>
     </div>
 
@@ -477,17 +450,6 @@
       }
     }
 
-    // ── BMC toggle ─────────────────────────────────────────────────────────────
-    function toggleBMC() {
-      const field  = document.getElementById('bmcField');
-      const toggle = document.getElementById('bmcToggle');
-      const open   = field.style.display === 'block';
-      field.style.display  = open ? 'none' : 'block';
-      toggle.textContent   = open
-        ? '+ Add your Buy Me a Coffee link (optional)'
-        : '− Hide Buy Me a Coffee link';
-    }
-
     // ── Submit ─────────────────────────────────────────────────────────────────
     function submitProfile() {
       const userName = document.getElementById('userName').value.trim();
@@ -505,8 +467,6 @@
         return;
       }
 
-      const bmcUrl = document.getElementById('bmcUrl').value.trim();
-
       const btn = document.getElementById('btnSubmitProfile');
       btn.disabled = true;
       btn.textContent = 'Locking you in...';
@@ -518,7 +478,6 @@
         city:   playerCity,
         state:  playerState,
         radius: selectedRadius,
-        bmcUrl,
       });
 
       if (selectedRadius === 0) {

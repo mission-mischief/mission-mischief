@@ -272,6 +272,17 @@ When player selects 0 miles, a warning box fires before any mission is dealt:
 - New: `core-game-files/install-mission.html`
 - `assets/js/storage.js` -- track PWA install completion
 
+## Phase 1C -- BMC Setup as a Mission
+
+- Fires early in the game — one of the first few missions dealt after FAFO
+- Title: something like "Set Up Your Tip Jar" or "Get Paid for Your Chaos"
+- Player sets their Buy Me a Coffee URL in-game as a mission
+- 3pts. Mayhem: EXCITED.
+- BMC URL saved to `storage.js` via `Storage.updateUser({ bmcUrl })`
+- Powers the "Buy them a beer" button on every map pin they ever drop
+- Skippable — but they lose the tip jar forever (or until they find the settings page)
+- BMC URL removed from `location.html` onboarding — this is where it lives now
+
 ---
 
 ## Phase 2 -- FAFO / Legal
