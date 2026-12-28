@@ -2,20 +2,21 @@
   "name": "Mission Mischief",
   "short_name": "Mischief",
   "description": "Real locations. Infinite missions. Zero chill.",
-  "start_url": "/",
+  "start_url": "/mission-mischief/",
+  "scope": "/mission-mischief/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "assets/images/ui/icon-192.png",
+      "src": "/mission-mischief/assets/images/ui/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "assets/images/ui/icon-512.png",
+      "src": "/mission-mischief/assets/images/ui/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
