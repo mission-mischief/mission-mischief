@@ -22,17 +22,17 @@ const DataSources = {
 
     // Civic — 24hr TTL, haversine filtered
     libraries: {
-      url:      'https://missionmischief-libraries.github.io/data/libraries.json',
+      url:      'https://mission-mischief.github.io/libraries/data/libraries.json',
       ttl:      'LOCATIONS',
       location: true,
     },
     museums: {
-      url:      'https://missionmischief-museums.github.io/data/museums.json',
+      url:      'https://mission-mischief.github.io/museums/data/museums.json',
       ttl:      'LOCATIONS',
       location: true,
     },
     shelters: {
-      url:      'https://missionmischief-shelters.github.io/data/shelters.json',
+      url:      'https://mission-mischief.github.io/shelters/data/shelters.json',
       ttl:      'LOCATIONS',
       location: true,
     },
@@ -83,10 +83,51 @@ const DataSources = {
       ttl:      'LOCATIONS',
       location: true,
     },
+    dollar_tree: {
+      url:      'https://mission-mischief.github.io/dollar-tree/data/dollar-tree.json',
+      ttl:      'LOCATIONS',
+      location: true,
+    },
+    barnes_noble: {
+      url:      'https://mission-mischief.github.io/barnes-and-noble/data/barnes-noble.json',
+      ttl:      'LOCATIONS',
+      location: true,
+    },
+    nurseries: {
+      url:      'https://mission-mischief.github.io/nurseries/data/nurseries.json',
+      ttl:      'LOCATIONS',
+      location: true,
+    },
+    salvation_army: {
+      url:      'https://mission-mischief.github.io/salvation-army/data/salvation-army.json',
+      ttl:      'LOCATIONS',
+      location: true,
+    },
+    tractor_supply: {
+      url:      'https://mission-mischief.github.io/tractor-supply/data/tractor-supply.json',
+      ttl:      'LOCATIONS',
+      location: true,
+    },
+    cracker_barrel: {
+      url:      'https://mission-mischief.github.io/cracker-barrel/data/cracker-barrel.json',
+      ttl:      'LOCATIONS',
+      location: true,
+    },
 
     // Events — 6hr TTL, haversine filtered, stale dates stripped
     events: {
       url:      'https://mission-mischief.github.io/city-events/data/events.json',
+      ttl:      'EVENTS',
+      location: true,
+      dated:    true,
+    },
+    ymca_events: {
+      url:      'https://mission-mischief.github.io/ymca-events/data/ymcas.json',
+      ttl:      'LOCATIONS',
+      location: true,
+    },
+    library_events: {
+      url:      'https://mission-mischief.github.io/library-events/data/events.json',
       ttl:      'EVENTS',
       location: true,
       dated:    true,

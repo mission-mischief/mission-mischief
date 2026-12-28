@@ -44,8 +44,30 @@ There is plenty of trash in the world to pickup.
 ### No Badges
 Dropped entirely. Points + map pins are the reward. BMC button on map pins = beer money for great content.
 
-### No Mission Pairs
-All missions standalone. localStorage tracks completed IDs to prevent repeats within a session.
+### Every-5th Mission Mechanic
+Every 5th mission dealt is always M73 or M74 — not a random draw.
+
+| Mission | ID | Location | Proof |
+|---|---|---|---|
+| Got A Minute | M73 | Elder care facility | Photo of person or story artifact + first comment |
+| Who's A Good Boy | M74 | Animal shelter | Photo of animal (required) + first comment |
+
+**Location logic:**
+- Check `care` pool first — closest senior facility within radius
+- Fall back to `shelters` if no care facility in range
+- If both exist, whichever is closer wins
+- 10pt missions — skip penalty matches: beer, trash, or recycling
+- `repeatable: true` — same mission card, different person/animal every time
+
+**Engine trigger:**
+- Mission counter tracked in localStorage
+- Every time counter hits a multiple of 5, deal M73 or M74 instead of random draw
+- Alternate between the two or pick by closest location — TBD at build time
+- Counter resets are not a thing — it just keeps going
+
+**Proof structure:**
+- M73: photo optional of person, or any image representing their story. First comment is the story. Freeform. Example given in directions.
+- M74: photo of animal is mandatory. First comment: name, age, pronoun, story.
 
 ### Infinite Play
 No cap. Quote/home/tiktok/law missions are infinite random pools. Skip missions infinitely repeatable.
@@ -285,6 +307,16 @@ When player selects 0 miles, a warning box fires before any mission is dealt:
 - Skippable — but they lose the tip jar forever (or until they find the settings page)
 - BMC URL removed from `location.html` onboarding — this is where it lives now
 
+### Page design notes
+- BMAC is mandatory — not optional, not skippable
+- Framing: "likes don't pay" — you're about to create content, you should get paid for it
+- Explain why it appears on their map pins — every pin is a tip jar opportunity
+- Joke: the developer is lazy and didn't write setup instructions, but Buy Me a Coffee already did: https://help.buymeacoffee.com/en/articles/10184401-how-to-set-up-your-buy-me-a-coffee-page
+- Punchline: the URL validation isn't lazy (surprisingly, the developer really is lazy) — and here we are
+- URL validation: must start with `https://buymeacoffee.com/` + at least one character after the slash
+- No live 200 check — CORS blocks it from the browser. Format validation catches 99% of bad inputs.
+- Can't fake a valid-looking URL without breaking your own pin, so format-only is fine
+
 ---
 
 ## Phase 2 -- FAFO / Legal
@@ -375,7 +407,37 @@ When player selects 0 miles, a warning box fires before any mission is dealt:
 - Player can exit app -- comes back to same skip options screen, nothing else accessible
 - No max debts -- stack as many as you want. There is plenty of trash in the world to pickup.
 
-### Song missions -- random seek
+### Music missions — LRC-driven clip selection
+- 30 songs in `mission-music` repo, each with a timestamped `.lrc` file
+- Song is randomly assigned — player has no idea what's coming
+- Clip selected by parsing the LRC: find runs of 2-4 consecutive non-empty lines, pick a random run
+- No hardcoded skip windows — the LRC drives start time, end time, and lyrics display
+- YouTube seekTo(startTime), plays until end of the selected run (~2-4 lines), then stops
+- Lyrics scroll in sync using LRC timestamps — "No promises they are correct" disclaimer shown
+- Rap God is in the pool. Landing on the fast section is part of the chaos. Not a bug.
+
+**The full music mission flow:**
+1. Player gets a music card: "You will be assigned a random song clip and have to sing it where you stand. We will try to give you lyrics. No promises they are correct."
+2. Two buttons: Accept or Reject
+3. Reject -> skip options screen, take the L
+4. Accept -> camera starts immediately, front-facing — they are already being recorded
+5. Song title and artist reveal on screen — their reaction face is already captured, that's the content
+6. Old school grayscale TV countdown: film grain, bad splice effect, 3-2-1 clock whirl, Mayhem blank stare grayscale in center
+7. Song clip plays via YouTube IFrame API — music audible, lyrics scrolling on screen
+8. They sing. Camera records them only — mic input only, no system audio captured
+9. Clip ends automatically when the LRC run is done
+10. Recording auto-downloads to their phone
+11. Upload screen: "No redos." Submit the clip or bail — those are the only two options
+
+**Technical notes for build:**
+- Front camera (`facingMode: 'user'`) so they see themselves + lyrics as a teleprompter
+- Web Audio API: capture mic stream only, not system audio — YouTube plays through speakers
+- MediaRecorder on mic stream → Blob → auto-download via `<a download>` on stop
+- LRC parser: strip header tags, split into `[mm:ss.xx] text` pairs, filter empty lines, find consecutive runs
+- YouTube IFrame API: `seekTo(startSec)`, listen for `onStateChange` to stop at endSec
+- The reaction moment between reveal and countdown is unguarded — camera was already rolling
+
+### Song missions — random seek
 - YouTube IFrame API seekTo(seconds) -- random within safe window
 - Skip first 15 seconds (intros) and last 30 seconds (fade-outs)
 - Section hidden until they tap I'm Here -- no practice
@@ -386,7 +448,25 @@ When player selects 0 miles, a warning box fires before any mission is dealt:
 - Bail -> reaction video is the proof, skip options screen, receipt in first comment
 - No redo. Submit or bail. Those are the only two options.
 
-### One pin per mission attempt -- always at assigned location
+### Events missions
+M75 fires whenever the assigned location type is `events`. One mission, infinite variations because the `[BLANK]` is randomly filled at runtime.
+
+**The blank pool — runtime random pick:**
+- favorite color
+- favorite dinosaur
+- favorite shoe
+- whether you grew up with Pumped Up Kicks
+- favorite cereal mascot
+- your go-to karaoke song
+- the last thing you Googled
+- your most controversial food opinion
+- favorite decade you didn't live in
+- the movie you've seen the most times
+- your spirit animal and why it's wrong
+- whether a hot dog is a sandwich
+
+Proof is a photo at the event. First comment optional — no story required, just show up and be a human. Then go enjoy the event. Mission over.
+
 - Succeeded -> performance video is the pin
 - Failed/bailed -> reaction video is the pin
 - Home missions at 0 mile radius -> pin at player coordinates (acknowledged in home warning)
@@ -516,10 +596,23 @@ Filters are a planned feature. Full discussion deferred. Known use cases to desi
 | Facebook / fallback | Random Mayhem PNG | Seeded by username hash |
 
 ### Pin popup
-- Player name, mission completed, real location, points, platform icon, link to post
-- BMC button: "Buy them a beer" -- shows if player has BMC URL set
+- Hero image: player's mission photo/video thumbnail (from proof submission)
+- Mission name below hero
+- Brief mission description below that
+- Bottom row: social icon (links to their post) + beer icon (links to their BMAC) + star rating for that location
+- Both social and BMAC are required at account setup — always present, no conditional rendering
+- Star rating: 1-5 stars, collected on each mission submission, aggregates per locationId
+- Rating framing: "would you recommend this spot for a mission" — not a Yelp review
+- Mission count per location: "14 missions completed here" — turns locations into landmarks
 - Failed pin styling distinct from completed pin styling
 - Instagram: iframe embed loads here
+
+#### Open questions (decide when building pages/map/)
+1. Map library — Leaflet assumed, confirm before build
+2. Popup trigger — tap a pin on map, or a separate completed mission card page?
+3. Hero image source — camera-capture.js photo, or oEmbed thumbnail from social post?
+4. Star rating timing — on proof submission, or separate tap on the pin after the fact?
+5. Chaos Map scope — all players' pins globally, or current player's history only, or both with a filter?
 
 ### Files
 - `pages/map/index.html`
@@ -547,6 +640,43 @@ If checked:
 
 Emoji picker on submission: 1-5
 Ratings aggregate on location record. High-rated locations weighted slightly higher in card generation.
+
+---
+
+## Phase 5D -- Mission Finance Tracker
+
+**Goal:** Let players track what they spent, what they donated, and what they earned — in the game's voice, not TurboTax's.
+
+### What gets tracked
+- **Money spent** — any mission with a purchase prompt (socks, plant, pie, etc). Optional input: "How much did that cost you?"
+- **Donated item value** — any mission with a donation. Optional input: "What's it worth?"
+- **BMAC earned** — manual input or pulled from their BMAC URL if they share it. "How much did Mayhem's fans tip you this month?"
+
+### IRS 501(c)(3) verification
+- On any donation mission, show a link to IRS Tax Exempt Organization Search for that location
+- `https://www.irs.gov/charities-non-profits/tax-exempt-organization-search`
+- Don't auto-verify — just give them the tool. They confirm it themselves.
+- Goodwill, Salvation Army, shelters, libraries, museums — all likely 501(c)(3). Let the IRS confirm it.
+
+### Dashboard display
+- Running totals: spent / donated / earned
+- End of year summary: "You spent $340 on missions, donated $180 to verified nonprofits, and made $47 on BMAC."
+- That's a story worth posting. That's the flywheel — people posting their BMAC earnings drives more players.
+
+### Voice
+- "How much did that cost you? For your records, not ours. We're not the IRS."
+- "Goodwill is a 501(c)(3). That sock puppet might be a tax write-off. We're not accountants."
+- "Track it or don't. Mayhem doesn't judge. The IRS might."
+- Disclaimer on dashboard: "This is not tax advice. Consult a real human who went to school for this."
+
+### What NOT to do
+- Never say "tax advice" anywhere
+- Never calculate deductions — just track amounts
+- Never store financial data server-side — localStorage only, their data, their device
+
+### Files
+- `assets/js/storage.js` — add finance tracking methods
+- `pages/profile/index.html` — dashboard finance summary section
 
 ---
 
