@@ -198,8 +198,9 @@
 
       if (!cards.length) {
         wrap.innerHTML = `
-          <div style="text-align:center;padding:32px 0;color:#555;font-size:0.88rem;">
-            No locations loaded. Go back to the loading screen to fetch your city's data.
+          <div style="text-align:center;padding:32px 0;">
+            <p style="color:#555;font-size:0.88rem;margin-bottom:16px;">No locations loaded yet.</p>
+            <button class="i-moved-btn" onclick="onIMoved()" style="max-width:240px;margin:0 auto;">📍 Find My Location</button>
           </div>`;
         return;
       }

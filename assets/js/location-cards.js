@@ -9,8 +9,8 @@
 
 const LocationCards = (() => {
 
-  // Civic types shown preferentially
-  const CIVIC = ['libraries', 'museums', 'shelters', 'care', 'events', 'ymca_events', 'library_events'];
+  // Civic types shown preferentially (shelters/care excluded — outro only)
+  const CIVIC = ['libraries', 'museums', 'events', 'ymca_events', 'library_events'];
 
   // Retail fallback types
   const RETAIL = ['coffee', 'food', 'goodwill', 'retail', 'pet', 'entertainment',
@@ -61,31 +61,42 @@ const LocationCards = (() => {
     })).filter(i => !isNaN(i._distance));
   }
 
-  // ── Pick 5 cards: civic-first, retail fallback ─────────────────────────────
+  // ── Pick 5 cards: 1 per type, civic-first, retail fallback ──────────────────
 
   function pick(count = 5) {
     const user = Storage.getUser();
     const { lat, lng, radius } = user;
     if (!lat || !lng) return [];
 
-    const used = new Set();
+    const usedTypes = new Set();
+    const usedKeys  = new Set();
     const cards = [];
 
-    function addBest(sourceTypes) {
-      if (cards.length >= count) return;
-      const pool = sourceTypes.flatMap(t => _candidates(t, lat, lng, radius));
-      pool.sort((a, b) => a._distance - b._distance);
-      for (const item of pool) {
-        if (cards.length >= count) break;
-        const key = `${item._sourceType}:${item.name}:${item.address || ''}`;
-        if (used.has(key)) continue;
-        used.add(key);
-        cards.push(item);
+    function addOne(sourceTypes) {
+      // Try each type in order, take the closest unused entry per type
+      for (const type of sourceTypes) {
+        if (cards.length >= count) return;
+        if (usedTypes.has(type)) continue;
+        const pool = _candidates(type, lat, lng, radius)
+          .sort((a, b) => a._distance - b._distance);
+        for (const item of pool) {
+          const key = `${type}:${item.name}:${item.address || ''}`;
+          if (usedKeys.has(key)) continue;
+          usedKeys.add(key);
+          usedTypes.add(type);
+          cards.push(item);
+          break;
+        }
       }
     }
 
-    addBest(CIVIC);
-    addBest(RETAIL);
+    // Fill civic slots first, then retail, loop until we have count or run dry
+    let prev = -1;
+    while (cards.length < count && cards.length !== prev) {
+      prev = cards.length;
+      addOne(CIVIC);
+      addOne(RETAIL);
+    }
 
     return cards;
   }

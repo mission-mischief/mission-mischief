@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+  <title>Mission Mischief — Upload Proof</title>
+  <link rel="icon" href="assets/images/ui/favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: #000;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      min-height: 100vh;
+    }
+
+    body {
+      padding: env(safe-area-inset-top, 20px) 0 env(safe-area-inset-bottom, 40px);
+    }
+
+    .page {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 24px 20px 80px;
+    }
+
+    .page-header {
+      background: linear-gradient(135deg, #04aa6d, #028a57);
+      color: #000;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .page-header h1 {
+      font-size: clamp(1.2rem, 5vw, 1.6rem);
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .page-header .sub {
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0.8;
+    }
+
+    .card {
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      color: #04aa6d;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .card p {
+      font-size: 0.86rem;
+      color: #aaa;
+      line-height: 1.7;
+      margin-bottom: 8px;
+    }
+
+    .card p:last-child { margin-bottom: 0; }
+    .card strong { color: #fff; }
+
+    /* proof photo preview */
+    .proof-preview {
+      width: 100%;
+      aspect-ratio: 3/4;
+      background: #0a0a0a;
+      border: 2px dashed #333;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      overflow: hidden;
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .proof-preview:hover { border-color: #04aa6d; }
+    .proof-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+    }
+
+    .proof-preview .upload-hint {
+      font-size: 0.82rem;
+      color: #444;
+      text-align: center;
+      padding: 0 20px;
+      line-height: 1.6;
+      pointer-events: none;
+    }
+
+    .proof-preview .upload-icon {
+      font-size: 2rem;
+      pointer-events: none;
+    }
+
+    .proof-preview .change-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .proof-preview:hover .change-overlay { display: flex; }
+
+    input[type="file"] { display: none; }
+
+    /* hashtag box */
+    .hashtag-box {
+      background: #0a0a0a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.7rem;
+      color: #04aa6d;
+      word-break: break-all;
+      line-height: 1.6;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      position: relative;
+    }
+
+    .hashtag-box:hover { border-color: #04aa6d; }
+
+    .hashtag-box .ht-label {
+      color: #555;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+      display: block;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .copy-toast {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      background: #04aa6d;
+      color: #000;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .copy-toast.show { opacity: 1; }
+
+    /* text inputs */
+    .field-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .text-input {
+      width: 100%;
+      background: #0a0a0a;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.15s;
+      margin-bottom: 14px;
+    }
+
+    .text-input:focus { border-color: #04aa6d; }
+    .text-input::placeholder { color: #333; }
+
+    /* BMAC shame placeholders cycle */
+    .bmac-shame { color: #2a2a2a; font-style: italic; }
+
+    /* buttons */
+    .btn {
+      width: 100%;
+      padding: 16px 24px;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      -webkit-tap-highlight-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .btn-primary { background: #04aa6d; color: #000; }
+    .btn-primary:hover { background: #05c47e; }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled {
+      background: #1a1a1a;
+      color: #444;
+      cursor: not-allowed;
+      border: 1px solid #333;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: #555;
+      border: 1px solid #2a2a2a;
+      font-size: 0.85rem;
+    }
+
+    .btn-ghost:hover { border-color: #555; color: #aaa; }
+
+    /* skip accordion */
+    .skip-accordion {
+      margin-top: 8px;
+    }
+
+    .skip-toggle {
+      width: 100%;
+      background: transparent;
+      border: 1px solid #1a1a1a;
+      border-radius: 10px;
+      padding: 14px 18px;
+      color: #444;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.15s, color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .skip-toggle:hover { border-color: #333; color: #666; }
+    .skip-toggle .arrow { transition: transform 0.2s; font-style: normal; }
+    .skip-toggle.open .arrow { transform: rotate(180deg); }
+
+    .skip-options {
+      display: none;
+      border: 1px solid #1a1a1a;
+      border-top: none;
+      border-radius: 0 0 10px 10px;
+      overflow: hidden;
+    }
+
+    .skip-options.open { display: block; }
+
+    .skip-option {
+      padding: 16px 18px;
+      border-bottom: 1px solid #111;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .skip-option:last-child { border-bottom: none; }
+    .skip-option:hover { background: #0d0d0d; }
+
+    .skip-option .so-icon { font-size: 1.4rem; flex-shrink: 0; }
+
+    .skip-option .so-body { flex: 1; }
+
+    .skip-option .so-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+
+    .skip-option .so-desc {
+      font-size: 0.78rem;
+      color: #555;
+      line-height: 1.5;
+    }
+
+    /* alternate proof mode (recycle / trash / bmac) */
+    .alt-mode-banner {
+      background: rgba(4,170,109,0.08);
+      border: 1px solid rgba(4,170,109,0.3);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .alt-mode-banner .amb-icon { font-size: 1.6rem; flex-shrink: 0; }
+    .alt-mode-banner .amb-text { font-size: 0.82rem; color: #aaa; line-height: 1.5; }
+    .alt-mode-banner .amb-text strong { color: #04aa6d; }
+
+    .directions-card {
+      background: #0a0a0a;
+      border: 1px solid #1a1a1a;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .directions-card ol {
+      padding-left: 18px;
+      margin: 0;
+    }
+
+    .directions-card ol li {
+      font-size: 0.84rem;
+      color: #aaa;
+      line-height: 1.7;
+      margin-bottom: 4px;
+    }
+
+    .directions-card ol li strong { color: #fff; }
+
+    .bmac-link-btn {
+      display: inline-block;
+      background: #ffdd00;
+      color: #000;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 10px 20px;
+      border-radius: 8px;
+      text-decoration: none;
+      margin: 10px 0;
+      transition: background 0.15s;
+    }
+
+    .bmac-link-btn:hover { background: #ffe633; }
+
+    .comment-box {
+      background: #0a0a0a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.78rem;
+      color: #04aa6d;
+      line-height: 1.6;
+      margin: 10px 0;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      position: relative;
+    }
+
+    .comment-box:hover { border-color: #04aa6d; }
+
+    /* wizard overlay */
+    .wizard-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 3000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 20px calc(env(safe-area-inset-bottom, 20px) + 20px);
+    }
+
+    .wizard-card {
+      background: #111;
+      border: 1px solid #04aa6d;
+      border-radius: 16px;
+      padding: 28px 24px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .wizard-card .wiz-icon { font-size: 2.4rem; margin-bottom: 12px; }
+
+    .wizard-card h2 {
+      font-size: 1.2rem;
+      font-weight: 900;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+
+    .wizard-card p {
+      font-size: 0.86rem;
+      color: #aaa;
+      line-height: 1.7;
+      margin-bottom: 16px;
+    }
+
+    .wizard-steps {
+      text-align: left;
+      margin-bottom: 20px;
+    }
+
+    .wizard-step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .wiz-num {
+      background: #04aa6d;
+      color: #000;
+      font-weight: 900;
+      font-size: 0.75rem;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .wiz-step-text {
+      font-size: 0.84rem;
+      color: #aaa;
+      line-height: 1.6;
+    }
+
+    .wiz-step-text strong { color: #fff; }
+
+    .wizard-dots {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .wiz-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #222;
+      transition: background 0.2s;
+    }
+
+    .wiz-dot.active { background: #04aa6d; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in { animation: fadeIn 0.3s ease; }
+
+    .points-pill {
+      display: inline-block;
+      background: rgba(4,170,109,0.12);
+      border: 1px solid rgba(4,170,109,0.3);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #04aa6d;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Wizard overlay ─────────────────────────────────────────────────────── -->
+  <div class="wizard-overlay" id="wizardOverlay">
+    <div class="wizard-card">
+      <div class="wiz-icon" id="wizIcon">📸</div>
+      <h2 id="wizTitle">Upload Your Proof</h2>
+      <p id="wizDesc">Here's how this works. Every mission needs proof posted to social media. This is that screen.</p>
+
+      <div class="wizard-steps" id="wizSteps"></div>
+      <div class="wizard-dots" id="wizDots"></div>
+
+      <button class="btn btn-primary" id="wizNextBtn" onclick="wizNext()">Got It →</button>
+    </div>
+  </div>
+
+  <!-- ── Main page ──────────────────────────────────────────────────────────── -->
+  <div class="page" id="mainPage" style="display:none;">
+
+    <div class="page-header">
+      <h1 id="pageTitle">📸 Upload Proof</h1>
+      <p class="sub" id="pageSubtitle">Post it. Prove it. Get your points.</p>
+    </div>
+
+    <div class="points-pill" id="pointsPill">⚡ +5 pts on completion</div>
+
+    <!-- Alt mode banner (hidden by default) -->
+    <div class="alt-mode-banner" id="altModeBanner" style="display:none;">
+      <div class="amb-icon" id="altModeIcon"></div>
+      <div class="amb-text" id="altModeText"></div>
+    </div>
+
+    <!-- Directions (alt modes only) -->
+    <div class="directions-card" id="directionsCard" style="display:none;">
+      <div class="card-title" id="directionsTitle">Directions</div>
+      <div id="directionsBody"></div>
+    </div>
+
+    <!-- Proof photo upload -->
+    <div class="card" id="photoCard">
+      <div class="card-title" id="photoCardTitle">📷 Your Proof Photo</div>
+      <div class="proof-preview" id="proofPreview" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">📁</div>
+        <div class="upload-hint">Tap to upload from camera roll</div>
+        <div class="change-overlay">Tap to change</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*,video/*" onchange="onFileSelected(event)">
+      <p style="font-size:0.75rem;color:#444;text-align:center;">Upload from your camera roll after posting</p>
+    </div>
+
+    <!-- Hashtags -->
+    <div class="card" id="hashtagCard">
+      <div class="card-title">🏷️ Required Hashtag</div>
+      <p>Copy this and paste it into your post caption.</p>
+      <div class="hashtag-box" id="hashtagLong" onclick="copyHashtag('long')">
+        <span class="ht-label">Full Hashtag</span>
+        <span id="hashtagLongText"></span>
+        <span class="copy-toast" id="toastLong">Copied!</span>
+      </div>
+      <div class="hashtag-box" id="hashtagShort" onclick="copyHashtag('short')">
+        <span class="ht-label">Short Version</span>
+        <span id="hashtagShortText"></span>
+        <span class="copy-toast" id="toastShort">Copied!</span>
+      </div>
+    </div>
+
+    <!-- Post URL -->
+    <div class="card" id="postUrlCard">
+      <div class="card-title">🔗 Your Post URL</div>
+      <p>After posting, grab the link to your post and paste it here.</p>
+      <label class="field-label" for="postUrlInput">Post Link</label>
+      <input class="text-input" type="url" id="postUrlInput" placeholder="https://instagram.com/p/..." oninput="checkCanSubmit()">
+    </div>
+
+    <!-- BMAC -->
+    <div class="card" id="bmacCard">
+      <div class="card-title">☕ Your Buy Me a Coffee Link</div>
+      <p>Your pin shows a tip button. Drop your BMAC link and people can tip you for great posts — <strong>starting with this one.</strong></p>
+      <p style="font-size:0.78rem;color:#555;">Skip now and you can add it from your dashboard anytime. Miss it on past missions though? No do-overs. The developer was too lazy to code that.</p>
+      <label class="field-label" for="bmacInput">Your BMAC URL</label>
+      <input class="text-input" type="url" id="bmacInput" placeholder="" oninput="checkCanSubmit()">
+    </div>
+
+    <!-- Submit -->
+    <button class="btn btn-primary" id="btnSubmit" disabled onclick="submitProof()">
+      ✅ I Posted It
+    </button>
+
+    <!-- Skip accordion -->
+    <div class="skip-accordion">
+      <button class="skip-toggle" id="skipToggle" onclick="toggleSkip()">
+        <span id="skipLabel">I'm lame and don't want to post this</span>
+        <span class="arrow">▾</span>
+      </button>
+      <div class="skip-options" id="skipOptions">
+
+        <div class="skip-option" onclick="activateSkip('points')">
+          <div class="so-icon">😤</div>
+          <div class="so-body">
+            <div class="so-title">Lose 5 Points &amp; Move On</div>
+            <div class="so-desc">No proof needed. Just your dignity. Which you're clearly fine losing.</div>
+          </div>
+        </div>
+
+        <div class="skip-option" onclick="activateSkip('bmac')">
+          <div class="so-icon">🍺</div>
+          <div class="so-body">
+            <div class="so-title">Buy Mayhem a Beer</div>
+            <div class="so-desc">Redemption arc. Buy a beer, leave a comment, post the screenshot. Full points.</div>
+          </div>
+        </div>
+
+        <div class="skip-option" onclick="activateSkip('recycle')">
+          <div class="so-icon">♻️</div>
+          <div class="so-body">
+            <div class="so-title">Go Recycle Something</div>
+            <div class="so-desc">$20+ at a certified location. Voucher photo with timestamp. Full points.</div>
+          </div>
+        </div>
+
+        <div class="skip-option" onclick="activateSkip('trash')">
+          <div class="so-icon">🗑️</div>
+          <div class="so-body">
+            <div class="so-title">Pick Up Trash</div>
+            <div class="so-desc">Before + after. 50-gallon bag filled. From that location. Full points.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Wizard replay button -->
+    <div style="text-align:center;margin-top:24px;">
+      <button class="btn-ghost btn" onclick="showWizard()" style="width:auto;padding:10px 20px;font-size:0.75rem;">
+        🧙 How does this work again?
+      </button>
+    </div>
+
+  </div>
+
+
+  <script src="assets/js/storage.js"></script>
+  <script>
+
+    // ── Constants ──────────────────────────────────────────────────────────────
+
+    const MAYHEM_BMAC = 'https://buymeacoffee.com/missionmischief';
+
+    const SHAME_LABELS = [
+      "I'm lame and don't want to post this",
+      "Help I got shy",
+      "My mom follows me on Instagram",
+      "I have a reputation to protect",
+      "This never happened",
+      "Witness protection, can't post",
+      "I peaked in high school and it shows",
+      "My therapist said no",
+      "I'm in a committed relationship with my comfort zone",
+      "My face isn't ready for the internet",
+      "I need an adult",
+    ];
+
+    const SHAME_PLACEHOLDERS = [
+      "No tips. I'm lame. Thanks.",
+      "No tips. I can't read.",
+      "No tips. I'm a dinosaur without the cool.",
+      "Tip jar: currently a black hole.",
+      "I had one job. One.",
+      "Tips go here. I chose chaos instead.",
+      "My BMAC link is on a spiritual journey.",
+      "I skipped setup. Bold move.",
+      "Financially unavailable by choice.",
+      "No tips. My WiFi was busy.",
+      "I don't accept tips. I accept consequences.",
+      "Tip button: out of office indefinitely.",
+    ];
+
+    const BMAC_COMMENTS = [
+      "This dev sucks. Rather watch ads.",
+      "Mayhem, really?",
+      "99 bottles of beer on the wall, 99 bottles of beer...",
+      "I was peer pressured into this.",
+      "My lawyer advised against this but here we are.",
+      "I'm only here because I was too embarrassed to post a selfie.",
+      "This is cheaper than therapy. Barely.",
+      "Tell Mayhem I said hi. And also that he owes me.",
+      "I did not read the terms of service.",
+      "Sending this beer via chaos energy.",
+      "This is a bribe. I'm not ashamed.",
+      "One beer for the road. The road being my dignity.",
+    ];
+
+    const WIZARD_SLIDES = [
+      {
+        icon: '📸',
+        title: 'Upload Your Proof',
+        desc: 'Every mission needs proof. This is that screen. It looks the same every time so you\'ll know exactly what to do.',
+        steps: [
+          { n: '1', text: '<strong>Take your photo or video</strong> and post it to Instagram, TikTok, X — wherever.' },
+          { n: '2', text: '<strong>Come back here</strong> and upload the file from your camera roll.' },
+          { n: '3', text: '<strong>Paste your post link</strong> so the bounty hunters can find you.' },
+        ],
+      },
+      {
+        icon: '🏷️',
+        title: 'The Hashtag',
+        desc: 'Every post needs the hashtag in the caption. Tap it to copy. No hashtag = mission doesn\'t count. The bounty hunters will find you.',
+        steps: [
+          { n: '!', text: 'There\'s a <strong>long version</strong> (the real one) and a <strong>short version</strong> (for when you run out of caption space).' },
+          { n: '✓', text: 'Tap either one to <strong>copy to clipboard</strong>. Paste it in your post.' },
+        ],
+      },
+      {
+        icon: '☕',
+        title: 'Your BMAC Link',
+        desc: 'Your player pin shows a tip button. Drop your Buy Me a Coffee link and people can tip you for great posts — starting with this one.',
+        steps: [
+          { n: '$', text: '<strong>Add it now</strong> and tips start immediately, including this mission.' },
+          { n: '⚠', text: '<strong>Skip it</strong> and you can add it from your dashboard anytime. But past missions? <strong>No do-overs.</strong> The developer was too lazy.' },
+        ],
+      },
+      {
+        icon: '😤',
+        title: 'Don\'t Want to Post?',
+        desc: 'There\'s a skip option at the bottom. Expand it. You\'ll lose 5 points for the easy out, or you can do an alternate mission for full points.',
+        steps: [
+          { n: '🍺', text: '<strong>Buy Mayhem a beer</strong> — screenshot the comment, post it anywhere.' },
+          { n: '♻️', text: '<strong>Recycle $20+</strong> — voucher photo with timestamp from the location.' },
+          { n: '🗑️', text: '<strong>Pick up trash</strong> — before + after, 50-gallon bag filled.' },
+        ],
+      },
+    ];
+
+    // ── State ──────────────────────────────────────────────────────────────────
+
+    let currentMode   = 'normal'; // normal | bmac | recycle | trash
+    let proofFileData = null;
+    let missionId     = 'fafo-001';
+    let missionPoints = 5;
+    let wizSlide      = 0;
+    let randomComment = '';
+
+    // ── Boot ───────────────────────────────────────────────────────────────────
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Read params
+      const params = new URLSearchParams(location.search);
+      missionId     = params.get('id')    || 'fafo-001';
+      missionPoints = parseInt(params.get('pts')) || 5;
+
+      const user = Storage.getUser();
+
+      // Set hashtags from params or fall back to FAFO defaults
+      const htLong  = params.get('ht')  || '#iwillnotsuemissionmischieforitsaffiliatedteambecausedoingsowouldbeadickmoveandisignaconsentformpromisingtonotbeadickandtakeaselfieandpostitwithmelookinglikeacriminalholdingasignwithtodaysdateandtimeinamugshotandifithinkimsmarterthanthembynottakingaselfiebutuploadingapictureofanythingotherthanmeornopictureatalltheniwilloweallplayersexposingmefivedollarsandnotlimitedtotheonlybeingexposedoncerulebecauseiobviouslyamadick';
+      const htShort = params.get('hts') || '#iwillnotsuemissionmischief';
+
+      document.getElementById('hashtagLongText').textContent  = htLong;
+      document.getElementById('hashtagShortText').textContent = htShort;
+      document.getElementById('pointsPill').textContent = `⚡ +${missionPoints} pts on completion`;
+
+      // Pre-fill BMAC if saved
+      if (user.bmcUrl) {
+        document.getElementById('bmacInput').value = user.bmcUrl;
+      } else {
+        // Rotate shame placeholder
+        const shame = SHAME_PLACEHOLDERS[Math.floor(Math.random() * SHAME_PLACEHOLDERS.length)];
+        document.getElementById('bmacInput').placeholder = shame;
+        document.getElementById('bmacInput').classList.add('bmac-shame');
+      }
+
+      // Random skip label
+      document.getElementById('skipLabel').textContent =
+        SHAME_LABELS[Math.floor(Math.random() * SHAME_LABELS.length)];
+
+      // Random BMAC comment pre-pick
+      randomComment = BMAC_COMMENTS[Math.floor(Math.random() * BMAC_COMMENTS.length)];
+
+      // Wizard on first visit
+      const wizardSeen = localStorage.getItem('mm_proof_wizard_seen');
+      if (!wizardSeen) {
+        showWizard();
+      } else {
+        showMain();
+      }
+    });
+
+    // ── Wizard ─────────────────────────────────────────────────────────────────
+
+    function showWizard() {
+      wizSlide = 0;
+      document.getElementById('wizardOverlay').style.display = 'flex';
+      document.getElementById('mainPage').style.display = 'none';
+      renderWizSlide();
+    }
+
+    function renderWizSlide() {
+      const slide = WIZARD_SLIDES[wizSlide];
+      document.getElementById('wizIcon').textContent  = slide.icon;
+      document.getElementById('wizTitle').textContent = slide.title;
+      document.getElementById('wizDesc').textContent  = slide.desc;
+
+      const stepsEl = document.getElementById('wizSteps');
+      stepsEl.innerHTML = slide.steps.map(s => `
+        <div class="wizard-step">
+          <div class="wiz-num">${s.n}</div>
+          <div class="wiz-step-text">${s.text}</div>
+        </div>
+      `).join('');
+
+      const dotsEl = document.getElementById('wizDots');
+      dotsEl.innerHTML = WIZARD_SLIDES.map((_, i) =>
+        `<div class="wiz-dot${i === wizSlide ? ' active' : ''}"></div>`
+      ).join('');
+
+      const isLast = wizSlide === WIZARD_SLIDES.length - 1;
+      document.getElementById('wizNextBtn').textContent = isLast ? "Let's Go 🚀" : 'Got It →';
+    }
+
+    function wizNext() {
+      if (wizSlide < WIZARD_SLIDES.length - 1) {
+        wizSlide++;
+        renderWizSlide();
+      } else {
+        localStorage.setItem('mm_proof_wizard_seen', '1');
+        document.getElementById('wizardOverlay').style.display = 'none';
+        showMain();
+      }
+    }
+
+    function showMain() {
+      document.getElementById('mainPage').style.display = 'block';
+    }
+
+    // ── File upload ────────────────────────────────────────────────────────────
+
+    function onFileSelected(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        proofFileData = ev.target.result;
+        const preview = document.getElementById('proofPreview');
+        preview.innerHTML = `
+          <img src="${proofFileData}" alt="proof">
+          <div class="change-overlay">Tap to change</div>
+        `;
+        checkCanSubmit();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ── Hashtag copy ───────────────────────────────────────────────────────────
+
+    function copyHashtag(which) {
+      const text = which === 'long'
+        ? document.getElementById('hashtagLongText').textContent
+        : document.getElementById('hashtagShortText').textContent;
+      navigator.clipboard.writeText(text).catch(() => {});
+      const toast = document.getElementById(which === 'long' ? 'toastLong' : 'toastShort');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1500);
+    }
+
+    // ── Skip accordion ─────────────────────────────────────────────────────────
+
+    function toggleSkip() {
+      const toggle  = document.getElementById('skipToggle');
+      const options = document.getElementById('skipOptions');
+      toggle.classList.toggle('open');
+      options.classList.toggle('open');
+    }
+
+    // ── Activate alternate mode ────────────────────────────────────────────────
+
+    function activateSkip(mode) {
+      currentMode = mode;
+
+      // Close accordion
+      document.getElementById('skipToggle').classList.remove('open');
+      document.getElementById('skipOptions').classList.remove('open');
+
+      if (mode === 'points') {
+        if (!confirm('Lose 5 points and skip this mission?')) { currentMode = 'normal'; return; }
+        Storage.deductPoints(5);
+        Storage.recordSkip(missionId, 'points');
+        window.location.href = 'pages/mission/';
+        return;
+      }
+
+      const banner   = document.getElementById('altModeBanner');
+      const dirCard  = document.getElementById('directionsCard');
+      const dirTitle = document.getElementById('directionsTitle');
+      const dirBody  = document.getElementById('directionsBody');
+      const photoTitle = document.getElementById('photoCardTitle');
+
+      banner.style.display  = 'flex';
+      dirCard.style.display = 'block';
+
+      if (mode === 'bmac') {
+        document.getElementById('altModeIcon').textContent = '🍺';
+        document.getElementById('altModeText').innerHTML =
+          '<strong>Redemption arc activated.</strong> Buy Mayhem a beer, leave a comment, post the screenshot. Full points.';
+        dirTitle.textContent = 'How to do this';
+        dirBody.innerHTML = `
+          <ol>
+            <li>Tap the button below to open Mayhem's BMAC page</li>
+            <li>Buy a beer ($5 minimum, you cheap legend)</li>
+            <li>Leave this comment on the transaction — <strong>tap to copy:</strong></li>
+          </ol>
+          <div class="comment-box" onclick="copyComment()">${randomComment}<span class="copy-toast" id="toastComment">Copied!</span></div>
+          <a class="bmac-link-btn" href="${MAYHEM_BMAC}" target="_blank">☕ Buy Mayhem a Beer</a>
+          <ol start="4">
+            <li>Screenshot the comment confirmation</li>
+            <li>Post it anywhere with the hashtag below</li>
+            <li>Come back and upload the screenshot + post link</li>
+          </ol>
+        `;
+        photoTitle.textContent = '📷 Screenshot of Your Comment';
+        document.getElementById('hashtagShortText').textContent = '#imadeitmischief';
+        document.getElementById('hashtagLongText').textContent  = '#iboughtmayhemabeerandalligotwasthishashtag';
+      }
+
+      if (mode === 'recycle') {
+        document.getElementById('altModeIcon').textContent = '♻️';
+        document.getElementById('altModeText').innerHTML =
+          '<strong>Going green.</strong> Recycle $20+ at a certified location. Voucher with timestamp required.';
+        dirTitle.textContent = 'How to do this';
+        dirBody.innerHTML = `
+          <ol>
+            <li>Find a certified recycling center near you</li>
+            <li>Recycle <strong>$20 or more</strong> worth of materials</li>
+            <li>Get your voucher — make sure the <strong>date and time are visible</strong></li>
+            <li>Take a photo of the voucher at the location</li>
+            <li>Post it with the hashtag below</li>
+            <li>Upload the photo + post link here</li>
+          </ol>
+        `;
+        photoTitle.textContent = '📷 Voucher Photo (timestamp visible)';
+        document.getElementById('hashtagShortText').textContent = '#mischiefreycles';
+        document.getElementById('hashtagLongText').textContent  = '#irecycledbecauseiwasstupidandskippedmymission';
+      }
+
+      if (mode === 'trash') {
+        document.getElementById('altModeIcon').textContent = '🗑️';
+        document.getElementById('altModeText').innerHTML =
+          '<strong>Cleaning up your mess.</strong> Before + after photos. 50-gallon bag filled. From that location.';
+        dirTitle.textContent = 'How to do this';
+        dirBody.innerHTML = `
+          <ol>
+            <li>Find a public area that needs cleaning</li>
+            <li>Take a <strong>before photo</strong> of the area</li>
+            <li>Fill a <strong>50-gallon bag</strong> with trash from that location</li>
+            <li>Take an <strong>after photo</strong> with the filled bag visible</li>
+            <li>Post both photos together with the hashtag below</li>
+            <li>Upload your proof + post link here</li>
+          </ol>
+        `;
+        photoTitle.textContent = '📷 Before + After Photos';
+        document.getElementById('hashtagShortText').textContent = '#mischiefcleanup';
+        document.getElementById('hashtagLongText').textContent  = '#ipickeduptrashbecauseicouldntpostaselfie';
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function copyComment() {
+      navigator.clipboard.writeText(randomComment).catch(() => {});
+      const toast = document.getElementById('toastComment');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1500);
+    }
+
+    // ── Can submit ─────────────────────────────────────────────────────────────
+
+    function checkCanSubmit() {
+      const hasFile    = !!proofFileData;
+      const hasPostUrl = document.getElementById('postUrlInput').value.trim().length > 5;
+      document.getElementById('btnSubmit').disabled = !(hasFile && hasPostUrl);
+    }
+
+    // ── Submit ─────────────────────────────────────────────────────────────────
+
+    function submitProof() {
+      const bmcUrl = document.getElementById('bmacInput').value.trim();
+      if (bmcUrl) Storage.updateUser({ bmcUrl });
+
+      Storage.completeMission(missionId, missionPoints);
+      Storage.completeFAFO();
+
+      window.location.href = 'pages/mission/';
+    }
+
+  </script>
+</body>
+</html>

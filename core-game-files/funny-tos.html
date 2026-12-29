@@ -266,15 +266,15 @@
 
     .mugshot-instructions {
       position: absolute;
-      top: 80px;
+      bottom: calc(env(safe-area-inset-bottom, 16px) + 16px);
       left: 50%;
       transform: translateX(-50%);
       background: rgba(0,0,0,0.85);
       color: #04aa6d;
       border: 1px solid #04aa6d;
       border-radius: 8px;
-      padding: 12px 18px;
-      font-size: 0.8rem;
+      padding: 10px 16px;
+      font-size: 0.78rem;
       text-align: center;
       white-space: nowrap;
       z-index: 2001;
@@ -507,11 +507,6 @@
       </div>
     </div>
 
-    <!-- Continue button — locked until mugshot downloaded -->
-    <button class="btn btn-primary" id="btnContinue" disabled onclick="completeFAFO()">
-      ✅ Download Mugshot First
-    </button>
-
     <div class="legal-links">
       <a href="legal/terms-of-service.html">Terms</a>
       <a href="legal/privacy-policy.html">Privacy</a>
@@ -612,12 +607,8 @@
 
     // Called by camera-capture.js after successful download
     function enableContinueButton() {
-      const btn = document.getElementById('btnContinue');
-      btn.disabled = false;
-      btn.textContent = '🍺 Let\'s Go. I\'m Ready.';
-      // Close the overlay and scroll button into view
       closeMugshotOverlay();
-      setTimeout(() => btn.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+      window.location.href = '../proof-upload.html?id=fafo-001&pts=5';
     }
 
     // Flash effect called by camera-capture.js
@@ -625,12 +616,6 @@
       const flash = document.getElementById('cameraFlash');
       flash.classList.add('active');
       setTimeout(() => flash.classList.remove('active'), 300);
-    }
-
-    // ── Complete FAFO ─────────────────────────────────────────────────────────
-    function completeFAFO() {
-      Storage.completeFAFO();
-      window.location.href = '../pages/mission/';
     }
 
     // ── Live clock ────────────────────────────────────────────────────────────
